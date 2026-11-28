@@ -81,6 +81,10 @@ seen, an unavailable endpoint cannot revive legacy background broadcasts.
 
 A notification opens the exact connection or agreement and records viewing only
 when that target exists. The queued navigation identity survives a cold launch.
+The response delegate uses the explicit system completion callback: target
+persistence, navigation delivery and completion run together on the main actor.
+This avoids the async delegate bridge completing on a worker executor while iOS
+updates its snapshot. Unknown notification payloads also complete exactly once.
 Scheduling is not delivery, engagement, agreement or completion. There is no
 APNs integration: another device's changes are learned at the next sync, and iOS
 permission/Focus/background scheduling can delay or suppress a return.

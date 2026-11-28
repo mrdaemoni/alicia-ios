@@ -131,20 +131,25 @@ enum ProactiveNotifier {
 /// Lets banners present while the app is foregrounded.
 final class ForegroundBanner: NSObject, UNUserNotificationCenterDelegate {
     static let shared = ForegroundBanner()
-    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        // The async Objective-C witness can call iOS's completion on a worker
+        // executor. Build57 aborted there while UIKit updated its snapshot.
+        // Own the callback explicitly: route first, then finish once on main.
         let info = response.notification.request.content.userInfo
-        if info["collaborationCandidate"] != nil {
-            let route = CollaborationRoute(candidateID: info["collaborationCandidate"] as? String ?? "",
-                goalID: info["goalID"] as? String ?? "", connectionID: info["connectionID"] as? String ?? "",
-                agreementID: info["agreementID"] as? String ?? "")
-            await MainActor.run {
+        Task { @MainActor in
+            defer { completionHandler() }
+            if info["collaborationCandidate"] != nil {
+                let route = CollaborationRoute(candidateID: info["collaborationCandidate"] as? String ?? "",
+                    goalID: info["goalID"] as? String ?? "", connectionID: info["connectionID"] as? String ?? "",
+                    agreementID: info["agreementID"] as? String ?? "")
                 UserDefaults.standard.set(try? JSONEncoder().encode(route), forKey: "alicia.collaboration.openTarget")
                 NotificationCenter.default.post(name: Notification.Name("alicia.openCollaboration"), object: nil,
                     userInfo: ["collaborationCandidate": route.candidateID, "goalID": route.goalID,
                                "connectionID": route.connectionID, "agreementID": route.agreementID])
+            } else if info["thoughtReturn"] != nil {
+                NotificationCenter.default.post(name: Notification.Name("alicia.openThoughtReturn"), object: nil)
             }
-        } else if info["thoughtReturn"] != nil {
-            await MainActor.run { NotificationCenter.default.post(name: Notification.Name("alicia.openThoughtReturn"), object: nil) }
         }
     }
     func userNotificationCenter(
