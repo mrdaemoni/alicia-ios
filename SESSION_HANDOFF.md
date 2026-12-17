@@ -1,7 +1,8 @@
-## Current status — December 10, 2026 (read before the October 26 block)
+## Current status — December 17, 2026 (read before the October 26 block)
 
-`main` is `98280e0` (iOS #66, the December 3 documentation sync). The last
-code merge is `4d57d6b` (iOS #65, a notification crash fix). Since `410d19f`
+`main` is `f05fcf1` (iOS #67, the December 10 documentation sync). The last
+code merge recorded before it is `4d57d6b` (iOS #65, a notification crash
+fix). Since `410d19f`
 `main` has gained, among other merges:
 
 - **Afternoon and Evening on Us** (CL-20261126-us-day-episodes,
@@ -11,22 +12,21 @@ code merge is `4d57d6b` (iOS #65, a notification crash fix). Since `410d19f`
 
 `AppVersion.baseTag` is still v43 (Oct 24). No build after TestFlight 1.0 (53)
 is recorded in this repository, and App Store Connect was not checked on
-December 10. Treat everything in `main` since `1c14936` as not on the phone
+December 17. Treat everything in `main` since `1c14936` as not on the phone
 until a release record names its build.
 
-- **Backend.** Production is the Mac Studio. On December 10, the checkout and
+- **Backend.** Production is the Mac Studio. On December 17, the checkout and
   backend `origin/main` were both at `1ceeaa1` (backend #162, goal source
   reports saved complete up to 1,000,000 characters; no app change), and
   both listeners answered `/healthz`.
 - **Steering study.** It ended on 2026-11-14. The briefing is back on its
   post-study arm, steerable while it plays.
 - **Open iOS PRs.** #61, #56, #55, #53, #51, #48 and older candidates are
-  still open. #54 and #59 are no longer open. Neither the December 3 nor the
-  December 10 sync could read the git history, so whether they merged or
-  closed is unverified. The October 26
+  still open. #54 and #59 are no longer open. No December sync could read the
+  git history, so whether they merged or closed is unverified. The October 26
   text below still calls them unmerged.
 
-## Current release — October 26, 2026 (superseded by the December 3 status above)
+## Current release — October 26, 2026 (superseded by the December 17 status above)
 
 The latest TestFlight build is still **1.0 (53)**, from `1c14936` (PR #57,
 tagged v43, Oct 24). That merge brought the whole TestFlight 43–53 lineage
