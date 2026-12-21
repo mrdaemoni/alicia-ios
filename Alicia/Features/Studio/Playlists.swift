@@ -106,6 +106,8 @@ struct PlaylistDetailView: View {
                             store.playPlaylist(playlist, from: i)
                             opened = item
                         }
+                        .moveDisabled(playlist.isDailyBriefing)
+                        .deleteDisabled(playlist.isDailyBriefing)
                 }
                 .onMove { from, to in
                     var ids = playlist.items.map(\.id)
@@ -201,19 +203,21 @@ struct PlaylistDetailView: View {
             .disabled(playlist.items.isEmpty)
             // Tending the queue: quiet words, and the one that removes in
             // seal red so it never reads as a sibling of RENAME.
-            HStack(spacing: 18) {
-                Button(editing ? "Done" : "Reorder") {
-                    withAnimation { editing.toggle() }
+            if !playlist.isDailyBriefing {
+                HStack(spacing: 18) {
+                    Button(editing ? "Done" : "Reorder") {
+                        withAnimation { editing.toggle() }
+                    }
+                    .buttonStyle(.inkQuiet)
+                    Button("Rename") {
+                        draftName = playlist.name
+                        renaming = true
+                    }
+                    .buttonStyle(.inkQuiet)
+                    Spacer()
+                    Button("Delete") { confirmingDelete = true }
+                        .buttonStyle(.inkDestructiveCompact)
                 }
-                .buttonStyle(.inkQuiet)
-                Button("Rename") {
-                    draftName = playlist.name
-                    renaming = true
-                }
-                .buttonStyle(.inkQuiet)
-                Spacer()
-                Button("Delete") { confirmingDelete = true }
-                    .buttonStyle(.inkDestructiveCompact)
             }
         }
         .padding(.vertical, 6)
@@ -344,13 +348,13 @@ struct AddToPlaylistSheet: View {
 
                     InkKicker(text: "Add to")
 
-                    if store.playlists.isEmpty {
+                    if store.editablePlaylists.isEmpty {
                         Text("No playlists yet — name one below and this becomes its first piece.")
                             .font(.system(size: 14, design: .serif)).italic()
                             .foregroundStyle(Theme.inkSoft)
                     }
 
-                    ForEach(store.playlists) { playlist in
+                    ForEach(store.editablePlaylists) { playlist in
                         Button {
                             toggle(playlist)
                         } label: {
@@ -423,7 +427,7 @@ struct AddToPlaylistSheet: View {
             await store.createPlaylist(named: name)
             // Newest first, so the one just made is the head of the shelf —
             // add straight into it rather than making him tap again.
-            if let made = store.playlists.first(where: { $0.name == name }) {
+            if let made = store.editablePlaylists.first(where: { $0.name == name }) {
                 await store.addToPlaylist(made.id, synthesis: synthesis)
             }
             newName = ""

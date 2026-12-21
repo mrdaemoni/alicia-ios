@@ -957,6 +957,8 @@ final class AppStore {
     var mindNote: String = ""
 
     var playlists: [Playlist] = []
+    var editablePlaylists: [Playlist] { playlists.filter { !$0.isDailyBriefing } }
+    var dailyBriefingPlaylists: [Playlist] { playlists.filter { $0.isDailyBriefing } }
 
     func loadPlaylists() async {
         playlists = await service.playlists()
@@ -1026,7 +1028,7 @@ final class AppStore {
 
     /// Which playlists already hold this piece — drives the picker's ticks.
     func playlistsHolding(_ itemID: String) -> Set<String> {
-        Set(playlists.filter { p in p.items.contains { $0.id == itemID } }
+        Set(editablePlaylists.filter { p in p.items.contains { $0.id == itemID } }
                      .map(\.id))
     }
 

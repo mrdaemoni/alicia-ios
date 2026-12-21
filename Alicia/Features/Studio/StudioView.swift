@@ -41,14 +41,24 @@ struct StudioView: View {
                     // himself come first. Each group is one section; the
                     // podcast's identity sits inside its own seasons section
                     // instead of floating between two kickers.
-                    if !store.playlists.isEmpty {
+                    if !store.editablePlaylists.isEmpty {
                         InkSection(kicker: "Your playlists", rule: false, spacing: 4) {
-                            ForEach(Array(store.playlists.enumerated()), id: \.element.id) { index, playlist in
+                            ForEach(Array(store.editablePlaylists.enumerated()), id: \.element.id) { index, playlist in
                                 if index > 0 { InkRule(opacity: 0.6) }
                                 NavigationLink(value: playlist) {
                                     PlaylistRow(playlist: playlist)
                                 }
                                 .buttonStyle(.inkLink)
+                            }
+                        }
+                    }
+
+                    if !store.dailyBriefingPlaylists.isEmpty {
+                        InkSection(kicker: "Daily briefings", rule: true, spacing: 4) {
+                            ForEach(Array(store.dailyBriefingPlaylists.enumerated()), id: \.element.id) { index, playlist in
+                                if index > 0 { InkRule(opacity: 0.6) }
+                                NavigationLink(value: playlist) { PlaylistRow(playlist: playlist) }
+                                    .buttonStyle(.inkLink)
                             }
                         }
                     }

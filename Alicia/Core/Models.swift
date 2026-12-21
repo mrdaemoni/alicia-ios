@@ -138,6 +138,8 @@ struct Playlist: Identifiable, Hashable {
     var duration: TimeInterval
     var ready: Int
 
+    /// Daily listening collections are views of the published briefing series.
+    var isDailyBriefing: Bool { id.hasPrefix("pl_alicia_daily_") }
     var isFullyReady: Bool { ready >= items.count }
     var readables: [Readable] { items.map(\.readable) }
 }

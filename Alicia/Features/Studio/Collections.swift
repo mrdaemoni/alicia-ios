@@ -159,13 +159,13 @@ struct AddEpisodeSheet: View {
 
                     InkKicker(text: "Add to")
 
-                    if store.playlists.isEmpty {
+                    if store.editablePlaylists.isEmpty {
                         Text("No playlists yet — name one below and this episode becomes its first piece.")
                             .font(.system(size: 14, design: .serif)).italic()
                             .foregroundStyle(Theme.inkSoft)
                     }
 
-                    ForEach(store.playlists) { playlist in
+                    ForEach(store.editablePlaylists) { playlist in
                         Button { toggle(playlist) } label: {
                             HStack(spacing: 12) {
                                 InkPinMark(pinned: holding.contains(playlist.id),
@@ -234,7 +234,7 @@ struct AddEpisodeSheet: View {
         working = true
         Task {
             await store.createPlaylist(named: name)
-            if let made = store.playlists.first(where: { $0.name == name }) {
+            if let made = store.editablePlaylists.first(where: { $0.name == name }) {
                 await store.addEpisodeToPlaylist(made.id, track: track)
             }
             newName = ""
