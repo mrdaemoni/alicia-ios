@@ -983,7 +983,7 @@ struct LiveAliciaService: AliciaService {
 
     private struct PlaylistDTO: Decodable {
         struct ItemDTO: Decodable {
-            var id, kind, title: String?
+            var id, kind, title, display_title: String?
             var body, source: String?
             var duration: Double?
             var speech: SpeechDTO?
@@ -1005,7 +1005,8 @@ struct LiveAliciaService: AliciaService {
                               body: i.body ?? "",
                               source: i.source ?? "",
                               duration: i.duration ?? 0,
-                              speechChunks: speechChunks(i.speech?.chunks, spokenText: i.speech?.spoken_text, timingStatus: i.speech?.timing_status))
+                              speechChunks: speechChunks(i.speech?.chunks, spokenText: i.speech?.spoken_text, timingStatus: i.speech?.timing_status),
+                              displayTitle: i.display_title)
             },
             duration: dto.duration ?? 0,
             ready: dto.ready ?? 0)

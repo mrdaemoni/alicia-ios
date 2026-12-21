@@ -408,7 +408,7 @@ struct SynthesisReader: View {
                     }
                     .buttonStyle(.plain)
                 }
-                Text(featured.title)
+                Text(featured.visibleTitle)
                     .font(.system(.title2, design: .serif, weight: .semibold))
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)

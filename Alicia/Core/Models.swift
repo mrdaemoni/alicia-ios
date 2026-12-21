@@ -61,11 +61,14 @@ struct FeaturedSynthesis: Hashable, Identifiable {
     var speechChunks: [SpeechChunk] = []
     var speechDuration: TimeInterval = 0
     var stableReadingID: String? = nil
+    var displayTitle: String? = nil
+    var visibleTitle: String { displayTitle ?? title }
 
     /// This piece as something to press play on.
     var readable: Readable {
         Readable(title: title, body: body, kind: "synthesis",
-                 speechChunks: speechChunks, speechDuration: speechDuration, stableID: stableReadingID)
+                 speechChunks: speechChunks, speechDuration: speechDuration, stableID: stableReadingID,
+                 displayTitle: displayTitle)
     }
 
     /// Pin identity. Keyed on the title because that's what survives the
@@ -120,6 +123,9 @@ struct Playlist: Identifiable, Hashable {
         /// the reader asks for it and streams the lead chunk.
         var speechChunks: [SpeechChunk]
 
+        var displayTitle: String? = nil
+        var visibleTitle: String { displayTitle ?? title }
+
         var isReady: Bool { !speechChunks.isEmpty }
 
         var readable: Readable {
@@ -127,7 +133,8 @@ struct Playlist: Identifiable, Hashable {
                      speechChunks: speechChunks, speechDuration: duration,
                      episodeID: kind == "episode" ? source : nil,
                      stableID: source == "alicia_morning_briefing" ? "morning:" + id : source == "scaleofus_original" ? "story:" + id
-                        : source == "alicia_day_episode" ? "day:" + id : nil)
+                        : source == "alicia_day_episode" ? "day:" + id : nil,
+                     displayTitle: displayTitle)
         }
     }
 
@@ -138,6 +145,8 @@ struct Playlist: Identifiable, Hashable {
     var duration: TimeInterval
     var ready: Int
 
+    /// Daily listening collections are views of the published briefing series.
+    var isDailyBriefing: Bool { id.hasPrefix("pl_alicia_daily_") }
     var isFullyReady: Bool { ready >= items.count }
     var readables: [Readable] { items.map(\.readable) }
 }

@@ -109,7 +109,7 @@ struct BriefingStage: View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 6) {
                 InkKicker(text: "Morning briefing").lineLimit(1)
-                Text((reader.current?.title.strippedEmojis).flatMap { $0.isEmpty ? nil : $0 } ?? "This morning")
+                Text((reader.current?.visibleTitle.strippedEmojis).flatMap { $0.isEmpty ? nil : $0 } ?? "This morning")
                     .font(.system(size: 19, design: .serif)).italic()
                     .foregroundStyle(Theme.inkSoft)
                     .lineLimit(2)
