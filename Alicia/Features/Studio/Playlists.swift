@@ -142,7 +142,8 @@ struct PlaylistDetailView: View {
                     date: item.source == "scaleofus_original" ? "Scaleofus · Original recording" : item.source,
                     speechChunks: item.speechChunks,
                     speechDuration: item.duration,
-                    stableReadingID: item.readable.stableID))
+                    stableReadingID: item.readable.stableID,
+                    displayTitle: item.displayTitle))
             }
         }
         .alert("Name this playlist", isPresented: $renaming) {
@@ -249,7 +250,7 @@ private struct PlaylistItemRow: View {
                     .frame(width: 20)
             }
             VStack(alignment: .leading, spacing: 3) {
-                Text(item.title.strippedEmojis)
+                Text(item.visibleTitle.strippedEmojis)
                     .font(.system(size: 14, design: .serif).weight(isCurrent ? .semibold : .regular))
                     .foregroundStyle(isCurrent ? Theme.accentSoft : Theme.ink)
                     .lineLimit(2)

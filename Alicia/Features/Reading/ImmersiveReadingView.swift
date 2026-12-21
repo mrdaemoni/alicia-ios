@@ -39,7 +39,7 @@ struct ImmersiveReadingView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 28) {
-                        Text(store.reader.current?.title ?? "A reading")
+                        Text(store.reader.current?.visibleTitle ?? "A reading")
                             .font(.system(size: 32, design: .serif)).accessibilityAddTraits(.isHeader)
                         if store.reader.current?.textSource == "machine_audio_transcript" {
                             Text("Transcript from the original recording. Words may contain recognition errors.")

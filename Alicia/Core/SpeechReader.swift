@@ -21,6 +21,8 @@ struct Readable: Equatable {
     var episodeID: String? = nil
     var stableID: String? = nil
     var textSource: String = ""
+    var displayTitle: String? = nil
+    var visibleTitle: String { displayTitle ?? title }
     /// Stable identity so re-tapping the same piece resumes instead of
     /// restarting, and so the reader can tell "this card" from "that card".
     var id: String { stableID ?? SHA256.hash(data: Data("\(kind)|\(title)|\(body)".utf8)).map { String(format: "%02x", $0) }.joined() }
@@ -876,7 +878,7 @@ final class SpeechReader: NSObject {
             album = "\(playlistName) · \(queuePosition + 1) of \(queueItems.count)"
         }
         var info: [String: Any] = [
-            MPMediaItemPropertyTitle: item.title.isEmpty ? "A reading" : item.title,
+            MPMediaItemPropertyTitle: item.visibleTitle.isEmpty ? "A reading" : item.visibleTitle,
             MPMediaItemPropertyArtist: "Alicia",
             MPMediaItemPropertyAlbumTitle: album,
             MPMediaItemPropertyPlaybackDuration: duration,
