@@ -16,6 +16,85 @@ final class AppStore {
     var tracks: [Track] = []
     var gallery: [Artwork] = []
     var health: [HealthMetric] = []
+    let readingDrafts: ReadingDraftStore
+    var readingShelf: [ReadingPass] = []
+    var selectedReading: ReadingPass?
+    var readingSending = false
+    var readingError = ""
+
+    func refreshReadings() async {
+        switch await service.readingShelf() {
+        case .value(let shelf): readingShelf = shelf.readings; readingError = ""
+        case .rejected(let error): readingError = error
+        case .unavailable: readingError = "The reading shelf is unavailable. Your draft stays on this phone."
+        }
+        if let pending = readingDrafts.envelope.pending {
+            await refreshReading(pending.id)
+        }
+    }
+
+    func refreshReading(_ id: String, source: Bool = false) async {
+        switch await service.reading(id: id, source: source) {
+        case .value(let response):
+            guard let row = response.reading, row.id == id else { return }
+            if let pending = readingDrafts.envelope.pending, pending.id == row.id, !pending.matches(row) {
+                readingError = "The reading receipt does not match your draft. Your original is kept."
+                return
+            }
+            acceptReading(row)
+            readingError = ""
+            readingDrafts.acknowledge(row)
+        case .rejected(let error): readingError = error
+        case .unavailable: readingError = "The reading is not reachable right now. Its last confirmed state and your draft are kept."
+        }
+    }
+
+    func sendReadingDraft() async {
+        guard !readingSending, let pending = readingDrafts.freeze() else { return }
+        readingSending = true
+        defer { readingSending = false }
+        switch await service.submitReading(pending) {
+        case .value(let response):
+            guard let row = response.reading, pending.matches(row) else {
+                readingError = "The save could not be confirmed. Your reading draft is kept."
+                return
+            }
+            acceptReading(row)
+            readingDrafts.acknowledge(row)
+            readingError = ""
+        case .rejected(let error):
+            // A definite rejection releases the frozen send, preserving all
+            // text as an editable draft with a fresh receipt.
+            readingError = error
+            readingDrafts.reject()
+        case .unavailable:
+            readingError = "The save could not be confirmed. Your draft is kept; retry sends the same reading."
+        }
+    }
+
+    func retryReading(_ id: String) async {
+        switch await service.retryReading(id: id) {
+        case .value(let response):
+            guard let row = response.reading, row.id == id else {
+                readingError = "The reading retry could not be confirmed. Its original is kept."
+                return
+            }
+            acceptReading(row); readingError = ""
+        case .rejected(let error): readingError = error
+        case .unavailable: readingError = "The retry could not be confirmed. The saved original is kept."
+        }
+    }
+
+    private func acceptReading(_ row: ReadingPass) {
+        var value = row
+        if let prior = selectedReading, prior.id == row.id, prior.updated_at > row.updated_at { return }
+        if value.text == nil, let prior = selectedReading,
+           prior.id == row.id, prior.source_sha256 == row.source_sha256 { value.text = prior.text }
+        selectedReading = value
+        readingShelf.removeAll { $0.id == value.id }
+        readingShelf.append(value)
+        readingShelf.sort { $0.created_at > $1.created_at }
+    }
 
     // One global spend boundary, read from and written to the Mac Mini. The
     // phone does not keep an independent preference that could lie after a
@@ -64,6 +143,9 @@ final class AppStore {
 
     init(service: AliciaService) {
         self.service = service
+        self.readingDrafts = ReadingDraftStore(url: service is MockAliciaService
+            ? FileManager.default.temporaryDirectory.appendingPathComponent("reading-preview-" + UUID().uuidString + "/draft.json")
+            : ReadingDraftStore.defaultURL)
         self.bodyStore = BodyStore(service: service)
         self.isMock = service is MockAliciaService
         self.collaboration = CollaborationStore(service: service,

@@ -109,6 +109,10 @@ enum SpeechStatus: Equatable {
 /// Swap `MockAliciaService` for a real URLSession-backed implementation and
 /// the whole app is "networked" without touching any view.
 protocol AliciaService {
+    func readingShelf() async -> ReadingTransport<ReadingShelf>
+    func reading(id: String, source: Bool) async -> ReadingTransport<ReadingResponse>
+    func submitReading(_ submission: ReadingSubmission) async -> ReadingTransport<ReadingResponse>
+    func retryReading(id: String) async -> ReadingTransport<ReadingResponse>
     func livePresence() async -> LivePresenceFact?
     func reportPresence(_ event: PresenceEvent) async -> Bool
     func intelligenceMode() async -> IntelligenceModeState?
@@ -264,6 +268,31 @@ protocol AliciaService {
 }
 
 extension AliciaService {
+    func readingShelf() async -> ReadingTransport<ReadingShelf> {
+#if DEBUG
+        if self is MockAliciaService, ProcessInfo.processInfo.arguments.contains("--reading-intake-preview") {
+            return .value(await ReadingIntakePreview.shared.shelf())
+        }
+#endif
+        return .unavailable
+    }
+    func reading(id: String, source: Bool) async -> ReadingTransport<ReadingResponse> {
+#if DEBUG
+        if self is MockAliciaService, ProcessInfo.processInfo.arguments.contains("--reading-intake-preview") {
+            return .value(await ReadingIntakePreview.shared.read(id, source: source))
+        }
+#endif
+        return .unavailable
+    }
+    func submitReading(_ submission: ReadingSubmission) async -> ReadingTransport<ReadingResponse> {
+#if DEBUG
+        if self is MockAliciaService, ProcessInfo.processInfo.arguments.contains("--reading-intake-preview") {
+            return await ReadingIntakePreview.shared.submit(submission)
+        }
+#endif
+        return .unavailable
+    }
+    func retryReading(id: String) async -> ReadingTransport<ReadingResponse> { await reading(id: id, source: false) }
     func livePresence() async -> LivePresenceFact? { nil }
     func reportPresence(_ event: PresenceEvent) async -> Bool { false }
     func probeConnection() async -> Bool { false }

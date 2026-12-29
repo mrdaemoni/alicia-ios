@@ -20,6 +20,7 @@ struct ConversationSheet: View {
     @FocusState private var focused: Bool
     @State private var inspected: Message?
     @State private var sent = false
+    @State private var addingReading = false
 
     /// Frozen by `openConversation()` before this view ever renders. Deriving
     /// it here — even into `@State` on appear — let a dismissing sheet write
@@ -58,6 +59,9 @@ struct ConversationSheet: View {
         .sheet(item: $inspected) { message in
             DialogueReviewView(message: message).presentationDetents([.large])
         }
+        .sheet(isPresented: $addingReading) {
+            ReadingIntakeView().presentationDetents([.large])
+        }
     }
 
     private var header: some View {
@@ -76,6 +80,11 @@ struct ConversationSheet: View {
             if privateBody {
                 Text("Private · this stays between your phone and your Mac.")
                     .font(.caption).foregroundStyle(Theme.inkSoft)
+            }
+            if !privateBody {
+                Button("Add a reading") { focused = false; addingReading = true }
+                    .buttonStyle(.inkQuiet)
+                    .accessibilityIdentifier("conversation.addReading")
             }
             // A passage enters through Discuss this, not a leftover global
             // selection from a different room.
