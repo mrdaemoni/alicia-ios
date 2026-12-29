@@ -29,7 +29,27 @@ struct DialogueReview: Codable, Identifiable {
     var preference: Preference?
     var training_status: String
 
-    var providerLabel: String { provider == "qwen" ? "Qwen · Mac mini" : "Claude" }
+    private static func providerName(_ provider: String?) -> String {
+        switch provider?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+        case "qwen": return "Qwen"
+        case "openai-codex", "codex": return "Codex"
+        case "claude", "anthropic": return "Claude"
+        default: return "Unknown model"
+        }
+    }
+
+    var providerLabel: String {
+        let name = Self.providerName(provider)
+        return name == "Qwen" ? "Qwen · Mac" : name
+    }
+
+    func modelName(for answer: String) -> String {
+        if answer == "original" { return Self.providerName(provider) }
+        guard let provider = comparison.provider, !provider.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return "Alternative"
+        }
+        return Self.providerName(provider)
+    }
 }
 
 struct DialogueMutation: Codable, Equatable {
@@ -107,8 +127,8 @@ extension DialogueReview {
             comparison: .init(status: "not_requested"), preference: nil,
             training_status: "not_selected")
         if ProcessInfo.processInfo.arguments.contains("--dialogue-review-comparison-preview") {
-            value.comparison = .init(status: "ready", request_id: "fixture-comparison", provider: "claude",
-                model: "Preview fixture · Claude", reply: "Welcome home. Which idea do you want to take further together?",
+            value.comparison = .init(status: "ready", request_id: "fixture-comparison", provider: "openai-codex",
+                model: "Preview fixture · Codex", reply: "Welcome home. Which idea do you want to take further together?",
                 detail: "We can follow your curiosity from here.", evaluation_kind: "contextual_preference", same_input: true)
         }
         return value
@@ -121,8 +141,8 @@ actor DialogueReviewPreviewStore {
     func read() -> DialogueReview { value }
     func save(_ mutation: DialogueMutation) -> DialogueMutationResult {
         if mutation.action == "compare" {
-            value.comparison = .init(status: "ready", request_id: "fixture-comparison", provider: "claude",
-                model: "Preview fixture · Claude", reply: "Welcome home. Which idea do you want to take further together?",
+            value.comparison = .init(status: "ready", request_id: "fixture-comparison", provider: "openai-codex",
+                model: "Preview fixture · Codex", reply: "Welcome home. Which idea do you want to take further together?",
                 detail: "We can follow your curiosity from here.", evaluation_kind: "contextual_preference", same_input: true)
         } else if mutation.action == "preference" {
             value.preference = .init(choice: mutation.choice, reason: mutation.reason,

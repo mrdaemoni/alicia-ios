@@ -2,10 +2,14 @@
 """Exercise the actual Swift outbox methods and public wire models, with inert IO."""
 from pathlib import Path
 import os
+import re
 import subprocess
 import tempfile
 root = Path(__file__).resolve().parents[1]
 models = (root / 'Alicia/Core/DialogueReview.swift').read_text()
+context = (root / 'Alicia/Core/ContextGraph.swift').read_text()
+context_ref = re.search(r'^struct ContextGraphRef:.*?^}', context, re.MULTILINE | re.DOTALL).group(0)
+models = context_ref + '\n' + models
 view = (root / 'Alicia/Features/Talk/DialogueReviewView.swift').read_text()
 start = view.index('    private func submit(')
 methods = view[start:view.rfind('\n}')].replace('private func', 'func')
@@ -80,7 +84,37 @@ __METHODS__
         let encodedReview = try JSONEncoder().encode(DialogueReview.preview)
         let decoded = try JSONDecoder().decode(DialogueReview.self, from: encodedReview)
         precondition(decoded.comparison.status == "not_requested" && decoded.preference == nil)
-        precondition(decoded.providerLabel == "Qwen · Mac mini")
+        precondition(decoded.providerLabel == "Qwen · Mac")
+        // Provider attribution survives wire decoding and never guesses from
+        // the other answer or the model string on an older saved response.
+        for (provider, name) in [("openai-codex", "Codex"), ("codex", "Codex"),
+                                 ("claude", "Claude"), ("anthropic", "Claude"),
+                                 ("qwen", "Qwen"), (" OpenAI-Codex ", "Codex"),
+                                 ("future-provider", "Unknown model"), ("", "Unknown model")] {
+            var review = decoded
+            review.provider = provider
+            review.model = "codex-cli/gpt-6-astra"
+            let saved = try JSONDecoder().decode(DialogueReview.self, from: JSONEncoder().encode(review))
+            precondition(saved.modelName(for: "original") == name)
+            precondition(saved.providerLabel == (name == "Qwen" ? "Qwen · Mac" : name))
+            review.comparison = .init(status: "ready", provider: provider)
+            precondition(review.modelName(for: "alternative") == (provider.isEmpty ? "Alternative" : name))
+        }
+        var pair = decoded
+        pair.comparison = .init(status: "ready", provider: "openai-codex")
+        precondition(pair.modelName(for: "original") == "Qwen")
+        precondition(pair.modelName(for: "alternative") == "Codex")
+        pair.provider = "openai-codex"
+        pair.comparison.provider = "qwen"
+        precondition(pair.modelName(for: "original") == "Codex")
+        precondition(pair.modelName(for: "alternative") == "Qwen")
+        for provider in [nil, "", " "] as [String?] {
+            pair.comparison = .init(status: "pending", provider: provider)
+            precondition(pair.modelName(for: "alternative") == "Alternative")
+        }
+        let fixture = DialogueReviewPreviewStore()
+        let compared = await fixture.save(DialogueMutation(action: "compare", reply_id: DialogueReview.previewID))
+        precondition(compared.response?.modelName(for: "alternative") == "Codex")
         precondition(!original.training_allowed)
         let own = Message(sender: .me, text: String(repeating: "word ", count: 100))
         let old = Message(sender: .alicia, text: own.text)
@@ -100,7 +134,7 @@ __METHODS__
         oldWire.removeValue(forKey: "reason_tags")
         let oldPending = try JSONDecoder().decode(DialogueMutation.self, from: JSONSerialization.data(withJSONObject: oldWire))
         precondition(oldPending.event_id == original.event_id && oldPending.answer == "original")
-        print("12 dialogue checks passed: quick vote, alternative attribution, legacy outbox migration, uncertain delivery, immutable retry, rejection, malformed success, reentrancy, wire decode, no implicit consent, legacy preview, neither choice")
+        print("Dialogue checks passed: Codex/legacy/unknown provider labels, missing alternative metadata, preview comparison, quick vote, alternative attribution, legacy outbox migration, uncertain delivery, immutable retry, rejection, malformed success, reentrancy, wire decode, no implicit consent, legacy preview, neither choice")
     }
 }
 '''.replace('__METHODS__', methods)
