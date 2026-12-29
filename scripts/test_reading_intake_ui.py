@@ -58,7 +58,7 @@ final class ReadingIntakeUITests:XCTestCase {
  }
  func fill(_ app:XCUIApplication) {
   let title=app.textFields["reading.title"];title.tap();title.typeText("Preview reading about attention")
-  let question=app.textFields["reading.question"];question.tap();question.typeText("How should this shape our daily messages?")
+  let question=app.descendants(matching:.any)["reading.question"];question.tap();question.typeText("How should this shape our daily messages?")
   let text=app.textViews["reading.text"];reveal(text,app);text.tap();text.typeText("An original first paragraph.\n\nA different final paragraph.")
   app.buttons["Done writing"].tap()
  }
