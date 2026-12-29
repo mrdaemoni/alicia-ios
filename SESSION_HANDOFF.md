@@ -1,3 +1,17 @@
+## Required in the next iOS release — provider labels (December 29, 2026)
+
+Hector requested this label fix in the next release, without a separate upload.
+Dialogue review captions, model tabs and preference buttons now use the saved
+provider: Codex for `openai-codex` / `codex`, Claude for historical Claude
+responses, and Qwen for local replies. Missing comparison metadata stays neutral.
+The DEBUG comparison fixture uses Codex; saved replies and feedback are unchanged.
+
+Before the next TestFlight archive, include this change in the shipping source.
+The pending dated-briefings branch (PR #69) must integrate it from `main` and
+receive the required review/build checks on that combined revision before upload.
+The task `codex-ios-provider-labels-20261229` records the exact commit, review and
+release dependency. This note is not an Apple upload or phone-installation receipt.
+
 ## Current status — December 24, 2026 (read before the October 26 block)
 
 `main` is `71f1adf` (iOS #68, the December 17 documentation sync). The last
@@ -501,17 +515,3 @@ iOS neither generates a result nor claims a scheduled notification was delivered
 No release, live input, microphone call, model request or send is part of the iOS
 fixture checks. docs/COLLABORATION.md and shared A2-010 evidence describe the
 current candidate. Preserve the existing voice archive and comparison consent.
-## Required in the next iOS release — provider labels (December 29, 2026)
-
-Hector requested this label fix in the next release, without a separate upload.
-Dialogue review captions, model tabs and preference buttons now use the saved
-provider: Codex for `openai-codex` / `codex`, Claude for historical Claude
-responses, and Qwen for local replies. Missing comparison metadata stays neutral.
-The DEBUG comparison fixture uses Codex; saved replies and feedback are unchanged.
-
-Before the next TestFlight archive, include this change in the shipping source.
-The pending dated-briefings branch (PR #69) must integrate it from `main` and
-receive the required review/build checks on that combined revision before upload.
-The task `codex-ios-provider-labels-20261229` records the exact commit, review and
-release dependency. This note is not an Apple upload or phone-installation receipt.
-
