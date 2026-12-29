@@ -12,7 +12,11 @@ context/source excerpts and granular feedback. Provider labels reflect the
 actual route. Qwen runs locally on the Mac. No private thinking transcript is shown.
 
 The model tabs switch between the original and an automatically prepared alternative for each new iOS reply,
-cached by the backend. Tapping Prefer Qwen / Prefer Claude / Tie / Neither saves
+cached by the backend. Tabs, captions and preference buttons use the saved
+provider: Qwen, Codex, or Claude for historical Claude replies. A missing
+alternative provider stays labelled Alternative; unsupported providers are
+Unknown model rather than being guessed from the other answer. Tapping a
+provider preference, Tie, or Neither saves
 immediately. Add why is optional: reason chips plus a text box. Helpful / Okay /
 Missed me and the Depth / Tone / Length menu rate the selected answer separately.
 Original context retains reading, source and lens feedback.

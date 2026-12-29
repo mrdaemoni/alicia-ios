@@ -243,16 +243,11 @@ struct DialogueReviewView: View {
         }
     }
 
-    private func modelName(_ value: DialogueReview, answer: String) -> String {
-        let provider = answer == "original" ? value.provider : (value.comparison.provider ?? (value.provider == "qwen" ? "claude" : "qwen"))
-        return provider == "qwen" ? "Qwen" : "Claude"
-    }
-
     @ViewBuilder
     private func modelAnswers(_ value: DialogueReview) -> some View {
         Picker("Model answer", selection: $selectedAnswer) {
-            Text(modelName(value, answer: "original")).tag("original")
-            Text(modelName(value, answer: "alternative")).tag("alternative")
+            Text(value.modelName(for: "original")).tag("original")
+            Text(value.modelName(for: "alternative")).tag("alternative")
         }.pickerStyle(.segmented)
         if selectedAnswer == "original" {
             Text("Original reply · \(value.providerLabel)").font(.caption).foregroundStyle(Theme.accentSoft)
@@ -262,7 +257,7 @@ struct DialogueReviewView: View {
                 InkDisclosure("Read the full answer") { Text(value.detail.strippedEmojis).textSelection(.enabled) }
             }
         } else if value.comparison.status == "ready", let answer = value.comparison.reply {
-            Text("Alternative · \(modelName(value, answer: "alternative"))").font(.caption).foregroundStyle(Theme.accentSoft)
+            Text("Alternative · \(value.modelName(for: "alternative"))").font(.caption).foregroundStyle(Theme.accentSoft)
             Text(answer.strippedEmojis).font(.title3).textSelection(.enabled)
             listen(answer, title: "Alternative reply")
             if let more = value.comparison.detail, !more.isEmpty {
@@ -301,8 +296,8 @@ struct DialogueReviewView: View {
         section("Which helped more?") {
             Text("Tap once to vote; it saves. A reason is optional.").font(.caption).foregroundStyle(Theme.inkSoft)
             HStack(spacing: 10) {
-                voteButton("Prefer " + modelName(value, answer: "original"), choice: "original", value: value)
-                voteButton("Prefer " + modelName(value, answer: "alternative"), choice: "alternative", value: value)
+                voteButton("Prefer " + value.modelName(for: "original"), choice: "original", value: value)
+                voteButton("Prefer " + value.modelName(for: "alternative"), choice: "alternative", value: value)
             }
             HStack(spacing: 10) {
                 voteButton("Tie", choice: "tie", value: value)
