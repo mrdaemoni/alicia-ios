@@ -1,3 +1,16 @@
+> **Current evidence — December 31, 2026.** The runner reports backend
+> `origin/main` and production at `19bfa68` (#171, Labs startup), and iOS
+> `origin/main` at `85d6c6b` (#71, provider labels). Both listeners returned
+> `/healthz` 200 `ok` before this offline run. Production cleanliness and
+> authenticated `/api/episode_day`, `/api/history`, `/api/mind` were not
+> independently checked here. A checkout revision does not prove a daemon
+> restart. No new TestFlight processing or physical-device receipt was available.
+> Earlier dated release statements below remain historical.
+
+Provider labels are merged in #71; inclusion in the next archive remains required.
+The runner still lists iOS #69 and backend #167 as pending candidates. Their
+paired dated briefings and daily playlists must not be described as deployed.
+
 ## Required in the next iOS release — provider labels (December 29, 2026)
 
 Hector requested this label fix in the next release, without a separate upload.
