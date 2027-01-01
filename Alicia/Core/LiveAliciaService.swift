@@ -202,6 +202,46 @@ struct LiveAliciaService: AliciaService {
 
     // MARK: chat (SSE)
 
+    private func readingRequest<T: Decodable>(_ type: T.Type, path: String,
+                                               body: Data? = nil) async -> ReadingTransport<T> {
+        do {
+            var req = request(path, method: body == nil ? "GET" : "POST", body: body)
+            req.timeoutInterval = 120
+            let (data, response) = try await URLSession.shared.data(for: req)
+            if Task.isCancelled { return .cancelled }
+            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if code == 401 || code == 403 { ConnectionStatus.note(.unauthorized); return .unavailable }
+            if code == 400 || code == 409 || code == 413 {
+                let message = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+                return .rejected(message?["error"] as? String ?? "This reading was not accepted. Your draft is kept.")
+            }
+            guard code == 200 else { return .unavailable }
+            return .value(try JSONDecoder().decode(type, from: data))
+        } catch {
+            if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled { return .cancelled }
+            return .unavailable
+        }
+    }
+
+    func readingShelf() async -> ReadingTransport<ReadingShelf> {
+        await readingRequest(ReadingShelf.self, path: "/api/readings")
+    }
+    func reading(id: String, source: Bool) async -> ReadingTransport<ReadingResponse> {
+        guard UUID(uuidString: id) != nil else { return .rejected("This reading could not be found.") }
+        return await readingRequest(ReadingResponse.self, path: "/api/readings?id=" + id + (source ? "&source=1" : ""))
+    }
+    func submitReading(_ submission: ReadingSubmission) async -> ReadingTransport<ReadingResponse> {
+        guard let bytes = try? JSONEncoder().encode(submission) else { return .rejected("Your reading could not be sent. Its draft is kept.") }
+        return await readingRequest(ReadingResponse.self, path: "/api/readings", body: bytes)
+    }
+    func retryReading(id: String) async -> ReadingTransport<ReadingResponse> {
+        guard UUID(uuidString: id) != nil,
+              let bytes = try? JSONSerialization.data(withJSONObject: ["action": "retry", "id": id]) else {
+            return .rejected("This reading could not be found.")
+        }
+        return await readingRequest(ReadingResponse.self, path: "/api/readings", body: bytes)
+    }
+
     func episodeDay(day: String = "") async -> EpisodeDay? {
         let suffix = day.isEmpty ? "" : "?day=" + day
         return await fetchOne("/api/episode_day" + suffix)
