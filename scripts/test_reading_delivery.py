@@ -14,8 +14,9 @@ import Foundation
  var nextSubmit:ReadingTransport<ReadingResponse> = .unavailable
  var nextRetry:ReadingResponse = .init(reading:nil,max_text_chars:200000)
  var values:[ReadingPass]=[]
+ var readingCancelled=false
  func readingShelf() async -> ReadingTransport<ReadingShelf> { .value(.init(readings:values,max_text_chars:200000)) }
- func reading(id:String,source:Bool) async -> ReadingTransport<ReadingResponse> { .value(nextRead) }
+ func reading(id:String,source:Bool) async -> ReadingTransport<ReadingResponse> { readingCancelled ? .cancelled : .value(nextRead) }
  func submitReading(_ value:ReadingSubmission) async -> ReadingTransport<ReadingResponse> { sent.append(value);return nextSubmit }
  func retryReading(id:String) async -> ReadingTransport<ReadingResponse> { .value(nextRetry) }
 }
@@ -71,6 +72,13 @@ import Foundation
   restored.service.nextRetry = .init(reading:row,max_text_chars:200000)
   await restored.retryReading(UUID().uuidString)
   precondition(!restored.readingError.isEmpty && restored.selectedReading?.status=="prepared")
+  restored.readingError=""
+  restored.service.readingCancelled=true
+  await restored.refreshReading(row.id)
+  precondition(restored.readingError.isEmpty && restored.selectedReading?.status=="prepared")
+  restored.service.nextSubmit = .cancelled
+  await restored.sendReadingDraft()
+  precondition(restored.readingError.isEmpty && restored.readingDrafts.envelope.pending != nil)
   print("Reading delivery: lost-response recovery, exact acknowledgements, immutable retry, cache and stale-response checks passed")
  }
 }

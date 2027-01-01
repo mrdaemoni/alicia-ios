@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import UIKit
 
 struct ReadingIntakeView: View {
     @Environment(AppStore.self) private var store
@@ -14,7 +15,7 @@ struct ReadingIntakeView: View {
     @FocusState private var writing: Field?
 
     private var drafts: ReadingDraftStore { store.readingDrafts }
-    private var locked: Bool { drafts.envelope.pending != nil || store.readingSending || importBusy }
+    private var locked: Bool { drafts.envelope.pending != nil || store.readingSending || importBusy || drafts.loadFailed }
     private var selected: ReadingPass? {
         guard let readingID else { return nil }
         return store.selectedReading?.id == readingID ? store.selectedReading : store.readingShelf.first { $0.id == readingID }
@@ -112,6 +113,10 @@ struct ReadingIntakeView: View {
                 .font(.caption).foregroundStyle(Theme.inkSoft)
             }.disabled(locked)
             if let error = drafts.error { errorLine(error) }
+            if drafts.loadFailed {
+                Button("Keep saved file and start a fresh draft") { drafts.beginFreshDraft() }
+                    .buttonStyle(.inkSecondaryCompact).accessibilityIdentifier("reading.recoverDraft")
+            }
             if !localError.isEmpty { errorLine(localError) }
             if !store.readingError.isEmpty { errorLine(store.readingError) }
             if drafts.envelope.pending != nil {
@@ -128,7 +133,7 @@ struct ReadingIntakeView: View {
                 }
             }
             .buttonStyle(.inkPrimary)
-            .disabled(store.readingSending || importBusy || drafts.error != nil || drafts.envelope.draft.validation != nil)
+            .disabled(store.readingSending || importBusy || drafts.loadFailed || drafts.envelope.draft.validation != nil)
             .accessibilityIdentifier("reading.submit")
             if !drafts.envelope.draft.text.isEmpty, let validation = drafts.envelope.draft.validation {
                 Text(validation).font(.caption).foregroundStyle(Theme.inkSoft)
@@ -185,7 +190,14 @@ struct ReadingIntakeView: View {
             }.buttonStyle(.inkQuiet).accessibilityIdentifier("reading.original")
             if showOriginal {
                 if let original = row.text {
-                    Text(original.strippedEmojis).font(.system(size: 16, design: .serif)).textSelection(.enabled)
+                    let preview = row.sourcePreview ?? original
+                    if preview != original {
+                        Text("Emoji are omitted in this preview. Copy exact original keeps every character.")
+                            .font(.caption).foregroundStyle(Theme.inkSoft)
+                    }
+                    Button("Copy exact original") { UIPasteboard.general.string = original }
+                        .buttonStyle(.inkQuiet).accessibilityIdentifier("reading.copyOriginal")
+                    Text(preview).font(.system(size: 16, design: .serif)).textSelection(.enabled)
                         .accessibilityIdentifier("reading.source")
                 } else { Text("Loading the saved original…").font(.caption) }
             }

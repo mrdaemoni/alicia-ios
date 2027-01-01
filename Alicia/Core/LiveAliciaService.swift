@@ -208,6 +208,7 @@ struct LiveAliciaService: AliciaService {
             var req = request(path, method: body == nil ? "GET" : "POST", body: body)
             req.timeoutInterval = 120
             let (data, response) = try await URLSession.shared.data(for: req)
+            if Task.isCancelled { return .cancelled }
             let code = (response as? HTTPURLResponse)?.statusCode ?? 0
             if code == 401 || code == 403 { ConnectionStatus.note(.unauthorized); return .unavailable }
             if code == 400 || code == 409 || code == 413 {
@@ -216,7 +217,10 @@ struct LiveAliciaService: AliciaService {
             }
             guard code == 200 else { return .unavailable }
             return .value(try JSONDecoder().decode(type, from: data))
-        } catch { return .unavailable }
+        } catch {
+            if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled { return .cancelled }
+            return .unavailable
+        }
     }
 
     func readingShelf() async -> ReadingTransport<ReadingShelf> {

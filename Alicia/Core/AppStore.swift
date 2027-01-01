@@ -27,6 +27,7 @@ final class AppStore {
         case .value(let shelf): readingShelf = shelf.readings; readingError = ""
         case .rejected(let error): readingError = error
         case .unavailable: readingError = "The reading shelf is unavailable. Your draft stays on this phone."
+        case .cancelled: return
         }
         if let pending = readingDrafts.envelope.pending {
             await refreshReading(pending.id)
@@ -46,6 +47,7 @@ final class AppStore {
             readingDrafts.acknowledge(row)
         case .rejected(let error): readingError = error
         case .unavailable: readingError = "The reading is not reachable right now. Its last confirmed state and your draft are kept."
+        case .cancelled: return
         }
     }
 
@@ -69,6 +71,7 @@ final class AppStore {
             readingDrafts.reject()
         case .unavailable:
             readingError = "The save could not be confirmed. Your draft is kept; retry sends the same reading."
+        case .cancelled: return
         }
     }
 
@@ -82,6 +85,7 @@ final class AppStore {
             acceptReading(row); readingError = ""
         case .rejected(let error): readingError = error
         case .unavailable: readingError = "The retry could not be confirmed. The saved original is kept."
+        case .cancelled: return
         }
     }
 

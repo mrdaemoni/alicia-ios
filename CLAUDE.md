@@ -410,8 +410,8 @@ no longer one of her surfaces, so that pointer is a known gap rather than a
 working route. Endpoint inventory (current and retained compatibility surfaces):
 
 | Endpoint | For |
-| `GET /api/readings` · `POST /api/readings` | Candidate Read with Alicia: exact long source and separate question, immutable save receipt, prepared full answer and original; see `docs/READING_INTAKE.md`. Backend deploy precedes a phone build. |
 |---|---|
+| `GET /api/readings` · `POST /api/readings` | Candidate Read with Alicia: exact long source and separate question, immutable save receipt, prepared full answer and original; see `docs/READING_INTAKE.md`. Backend deploy precedes a phone build. |
 | `GET /healthz` | unauthenticated liveness; every `/api/*` route needs the bearer token |
 | `POST /api/morning_briefing/feedback` | explicit Useful / Missed (with optional words) on the whole script, or Landed / Didn't land bound to the heard steering path |
 | `POST /api/chat` (SSE `{"t": token}` … `{"done": …, "message_id"}`) | Dialogue streaming; optional `voice: true` adds tap-to-play media. Reviewed Mac voice adds `client_request_id`, `recording_id`, machine source IDs and captured `episode_id`. |

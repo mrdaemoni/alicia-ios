@@ -71,6 +71,7 @@ struct ReadingDraftEnvelope: Codable, Equatable {
 final class ReadingDraftStore {
     private(set) var envelope: ReadingDraftEnvelope
     private(set) var error: String?
+    private(set) var loadFailed = false
     private let url: URL
 
     static var defaultURL: URL {
@@ -86,13 +87,14 @@ final class ReadingDraftStore {
                 envelope = try JSONDecoder().decode(ReadingDraftEnvelope.self, from: Data(contentsOf: url))
             } catch {
                 envelope = ReadingDraftEnvelope()
+                loadFailed = true
                 self.error = "Your saved reading draft could not be opened. Its file has been kept."
             }
         } else { envelope = ReadingDraftEnvelope() }
     }
 
     func update(_ draft: ReadingSubmission) {
-        guard envelope.pending == nil, error == nil else { return }
+        guard envelope.pending == nil, !loadFailed else { return }
         if !persist(ReadingDraftEnvelope(draft: draft)) {
             // A disk error must not make the last typed/pasted text disappear
             // from the open editor, even though it cannot yet be called saved.
@@ -101,7 +103,7 @@ final class ReadingDraftStore {
     }
 
     func freeze() -> ReadingSubmission? {
-        guard error == nil else { return nil }
+        guard !loadFailed else { return nil }
         if let pending = envelope.pending { return pending }
         guard envelope.draft.validation == nil else { return nil }
         let frozen = envelope.draft
@@ -116,10 +118,23 @@ final class ReadingDraftStore {
     }
 
     func reject() {
-        guard error == nil else { return }
+        guard !loadFailed else { return }
         var recovered = envelope.pending ?? envelope.draft
         recovered.id = UUID().uuidString.lowercased()
         persist(ReadingDraftEnvelope(draft: recovered))
+    }
+
+    func beginFreshDraft() {
+        guard loadFailed else { return }
+        do {
+            let backup = url.deletingLastPathComponent()
+                .appendingPathComponent("draft-unreadable-" + UUID().uuidString + ".json")
+            try FileManager.default.moveItem(at: url, to: backup)
+            loadFailed = false
+            persist(ReadingDraftEnvelope())
+        } catch {
+            self.error = "The saved draft could not be kept safely. Keep the original text and try again."
+        }
     }
 
     @discardableResult private func persist(_ value: ReadingDraftEnvelope) -> Bool {
@@ -132,6 +147,7 @@ final class ReadingDraftStore {
             try data.write(to: url, options: .atomic)
             #endif
             envelope = value
+            self.error = nil
             return true
         } catch {
             self.error = "Your reading draft could not be saved on this phone. Keep the original text and try again."
@@ -161,6 +177,19 @@ struct ReadingPass: Codable, Identifiable, Equatable {
     var text_chars: Int
     var text: String?
 
+    /// The app omits emoji in displayed prose; keep all source whitespace.
+    /// `text` remains the exact capture used by Copy exact original.
+    var sourcePreview: String? {
+        text.map { original in
+            let kept = original.unicodeScalars.filter { scalar in
+                !(scalar.properties.isEmojiPresentation ||
+                  (scalar.properties.isEmoji && scalar.value >= 0x1F000) ||
+                  scalar.value == 0xFE0F || scalar.value == 0x200D)
+            }
+            return String(String.UnicodeScalarView(kept))
+        }
+    }
+
     var statusLine: String {
         switch status {
         case "prepared": return "Her reading is ready"
@@ -187,6 +216,7 @@ enum ReadingTransport<Value> {
     case value(Value)
     case rejected(String)
     case unavailable
+    case cancelled
 }
 
 #if DEBUG

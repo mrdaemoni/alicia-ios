@@ -71,6 +71,30 @@ import Foundation
         let keptBytes = try Data(contentsOf: malformed)
         precondition(keptBytes == originalBytes)
         precondition(damaged.freeze() == nil)
+        precondition(damaged.loadFailed)
+        damaged.beginFreshDraft()
+        precondition(!damaged.loadFailed && damaged.error == nil)
+        let backups = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.lastPathComponent.hasPrefix("draft-unreadable-") }
+        precondition(backups.count == 1)
+        let backupBytes = try Data(contentsOf: backups[0])
+        precondition(backupBytes == originalBytes)
+        damaged.update(reading)
+        precondition(damaged.freeze() == reading)
+
+        let blocked = folder.appendingPathComponent("blocked-parent")
+        try Data("a file, not a folder".utf8).write(to: blocked)
+        let retryable = ReadingDraftStore(url: blocked.appendingPathComponent("draft.json"))
+        retryable.update(reading)
+        precondition(retryable.error != nil && !retryable.loadFailed)
+        var later = reading
+        later.text += "\nTyping after a disk failure must survive."
+        retryable.update(later)
+        precondition(retryable.envelope.draft == later)
+        try FileManager.default.removeItem(at: blocked)
+        retryable.update(later)
+        precondition(retryable.error == nil && retryable.freeze() == later)
+        precondition(ReadingDraftStore(url: blocked.appendingPathComponent("draft.json")).envelope.pending == later)
 
         let payload = """
         {"reading":{"id":"00000000-0000-4000-8000-000000000001","title":"A reading","author":"An author","question":"What changes?","status":"queued","source_path":"Short reads/A reading.md","source_sha256":"hash","source_saved":true,"created_at":"2026-12-29T20:00:00Z","updated_at":"2026-12-29T20:00:00Z","prepared_at":"","answer_title":"","answer":"","error":"","provider":"","model":"","response_id":"","text_chars":61000},"max_text_chars":200000}
@@ -84,6 +108,9 @@ import Foundation
         precondition(!row.isWorking && row.statusLine == "Her reading is ready")
         row.status = "failed"; row.source_saved = false
         precondition(row.statusLine == "Received · Saving needs attention")
+        row.text = "  Two  spaces.\r\n\nAn ending. 🧪  "
+        precondition(row.sourcePreview == "  Two  spaces.\r\n\nAn ending.   ")
+        precondition(row.text == "  Two  spaces.\r\n\nAn ending. 🧪  ")
         print("Reading intake: exact import, durable draft, immutable retry, rejection recovery and status checks passed")
     }
 }

@@ -19,6 +19,11 @@ note. A matching acknowledgement clears only that original. File import is
 UTF-8-only, bounded to 1 MB and 200,000 Unicode characters, with no silent
 truncation or autocorrection of the source. Closing or backgrounding preserves
 the draft; the Mac continues an already accepted reading independently.
+Transient write errors keep accepting edits in memory and retry local saving.
+An unreadable saved draft can be moved aside intact before starting a fresh one.
+Cancelled polls leave the last confirmed state alone. The source preview keeps
+whitespace but omits emoji with an explicit notice; Copy exact original retains
+every captured character, including emoji.
 
 Views use AppStore and AliciaService. The authenticated backend contract is
 documented in `alicia/docs/READING_INTAKE.md`: GET/POST `/api/readings` supports
